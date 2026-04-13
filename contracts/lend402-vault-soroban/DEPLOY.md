@@ -49,15 +49,45 @@ Save the returned contract ID as:
 
 - `VAULT_ID`
 
-## 5) Initialize
+## 5) Get testnet mock dependency IDs (recommended)
 
-You need three existing contract IDs/addresses:
+You need three dependency contract IDs before calling `initialize`:
 
 - `USDCX_ID` (Soroban token contract ID)
 - `SBTC_ID` (Soroban token contract ID)
 - `ORACLE_ID` (contract implementing `get_sbtc_price() -> { price, timestamp }`)
 
-Then run:
+Use the bootstrap script to create all three on testnet:
+
+```bash
+cd ../..
+chmod +x scripts/stellar/bootstrap-testnet-mocks.sh
+./scripts/stellar/bootstrap-testnet-mocks.sh
+```
+
+The script will print:
+
+- `USDCX_ID=...`
+- `SBTC_ID=...`
+- `ORACLE_ID=...`
+
+Or do everything in one command (mock deps + vault deploy + initialize):
+
+```bash
+cd ../..
+chmod +x scripts/stellar/deploy-vault-with-mocks.sh
+./scripts/stellar/deploy-vault-with-mocks.sh
+```
+
+Export them in your shell:
+
+```bash
+export USDCX_ID="<paste-usdcx-id>"
+export SBTC_ID="<paste-sbtc-id>"
+export ORACLE_ID="<paste-oracle-id>"
+```
+
+## 6) Initialize vault
 
 ```bash
 stellar contract invoke \
@@ -71,7 +101,7 @@ stellar contract invoke \
   --oracle "$ORACLE_ID"
 ```
 
-## 6) Basic smoke checks
+## 7) Basic smoke checks
 
 Refresh cache:
 
@@ -93,7 +123,7 @@ stellar contract invoke \
   -- get_vault_stats
 ```
 
-## 7) Typical runtime calls
+## 8) Typical runtime calls
 
 Deposit liquidity:
 
@@ -126,3 +156,9 @@ stellar contract invoke \
 - Clarity post-conditions have no 1:1 Soroban equivalent; enforce transfer invariants in contract logic and integration checks.
 - The oracle interface is explicit in this port (`get_sbtc_price`) instead of DIA contract-call semantics.
 - Token contracts must be Soroban token contracts (SAC-compatible behavior expected).
+
+## Troubleshooting
+
+- `xdr processing error: xdr value invalid` during deploy usually means your `stellar-cli` is too old for current testnet responses. Upgrade CLI first.
+- `error[E0463]: can't find crate for core` means `wasm32v1-none` is missing:
+  - `rustup target add wasm32v1-none`
